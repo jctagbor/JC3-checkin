@@ -178,7 +178,7 @@
 (function () {
   var API_URL = "https://script.google.com/macros/s/AKfycbyKXSAHbMSInmXCA4U7NYBOofnZob3NaP6lbfHRSK7ed3eQTTaQAF6M9YGib58_-46R/exec";
   var q = new URLSearchParams(location.search);
-  var PAGE = {"type": "checkin", "defaultGroup": "staff", "fns": ["getCheckinState", "submitCheckin"]};
+  var PAGE = {"type": "checkin", "defaultGroup": "staff", "fns": ["getCheckinState", "submitCheckin", "submitIssue"]};
   window.PUB = {
     groupId: (q.get('g') || q.get('group') || PAGE.defaultGroup).trim().toLowerCase(),
     kiosk: q.get('kiosk') === '1' || q.get('kiosk') === 'true',
@@ -291,6 +291,7 @@
           </label>
         </div>
 
+        <div data-issue-slot></div>
         <div class="alert error hidden" data-error role="alert"></div>
         <label class="doors hidden" id="s-doors-box"><input type="checkbox" id="s-doors"> <span>Did you check that all doors are locked?</span></label>
         <button class="btn btn-primary big" id="s-go"><span class="ico"></span><span id="s-go-label">Check in</span></button>
@@ -321,6 +322,7 @@
             <textarea id="o-note" maxlength="300" placeholder="e.g. Got here at 8:45 but forgot to scan"></textarea>
           </label>
         </div>
+          <div data-issue-slot></div>
           <div class="alert error hidden" data-error role="alert"></div>
           <label class="doors" id="o-doors-box"><input type="checkbox" id="o-doors"> <span>Did you check that all doors are locked?</span></label>
           <button class="btn btn-primary big out" id="v-out"><span class="ico"></span><span>Check out</span></button>
@@ -368,6 +370,7 @@
           </label>
           <label class="field"><span>Who are you here to see? <span class="opt">(optional)</span></span><input type="text" id="v-host" maxlength="80"></label>
 
+          <div data-issue-slot></div>
           <div class="alert error hidden" data-error role="alert"></div>
           <button class="btn btn-primary big" id="v-in"><span class="ico"></span><span>Check in</span></button>
 
@@ -398,6 +401,22 @@
     </section>
 
     <div class="foot" id="foot"></div>
+  </div>
+
+  <!-- Report an issue (moved into the visible view's slot) -->
+  <div id="issue" class="issue hidden">
+    <button class="toggle" id="i-toggle" type="button" style="margin:0 auto 14px">&#9888;&#xFE0F; Report an issue</button>
+    <div class="panel hidden" id="i-panel" style="margin-bottom:16px">
+      <p>Noticed something? Lights left on, a door that won't lock, a leak... Tell us and the church team gets an email.</p>
+      <label class="field"><span>What's the issue?</span><textarea id="i-text" maxlength="1000" placeholder="e.g. Lights were on in the sanctuary"></textarea></label>
+      <div id="i-who" class="row2">
+        <label class="field"><span>Your name</span><input type="text" id="i-name" maxlength="80" autocomplete="name"></label>
+        <label class="field"><span>Phone</span><input type="tel" id="i-phone" maxlength="30" inputmode="tel" autocomplete="tel"></label>
+      </div>
+      <div class="alert error hidden" id="i-err" role="alert"></div>
+      <div class="alert hidden" id="i-ok" role="status" style="background:#eef8f2;color:#2f6b4a"></div>
+      <button class="btn btn-ghost" id="i-send" type="button" style="width:100%"><span class="ico"></span><span>Send report</span></button>
+    </div>
   </div>
 
 <script>
@@ -556,7 +575,39 @@
     show('view-visitor', true);
   }
 
-  function render() { hideAll(); state.mode === 'staff' ? renderStaff() : renderVisitor(); ['o', 'p'].forEach(function (x) { $(x + '-doors').checked = false; }); syncDoors(); }
+  function placeIssue() {
+    var on = !!(state && state.issueReports), box = $('issue');
+    box.classList.toggle('hidden', !on);
+    if (!on) return;
+    var slot = [].filter.call(document.querySelectorAll('[data-issue-slot]'), function (x) { return !x.parentElement.closest('.hidden'); })[0];
+    if (slot && box.parentNode !== slot) slot.appendChild(box);
+    var staff = state.mode === 'staff';
+    show('i-who', !staff);
+    if (!staff) {
+      var p = {}; try { p = JSON.parse(read(PROFILE_KEY) || '{}'); } catch (e) {}
+      if (!$('i-name').value) $('i-name').value = $('v-name').value || p.name || (state.open && state.open.name) || '';
+      if (!$('i-phone').value) $('i-phone').value = $('v-phone').value || p.phone || '';
+    }
+  }
+  $('i-toggle').addEventListener('click', function () {
+    var open = !$('i-panel').classList.toggle('hidden');
+    $('i-toggle').innerHTML = open ? 'Close' : '&#9888;&#xFE0F; Report an issue';
+    show('i-ok', false);
+    if (open) placeIssue();
+  });
+  $('i-send').addEventListener('click', function () {
+    var p = { groupId: GROUP_ID, text: $('i-text').value.trim(), name: $('i-name').value.trim(), phone: $('i-phone').value.trim(),
+      personType: picked.t && picked.t !== '*' ? picked.t : '' };
+    show('i-err', false);
+    if (p.text.length < 5) { $('i-err').textContent = 'Please describe the issue in a few words.'; return show('i-err', true); }
+    if (state.mode !== 'staff' && p.name.length < 2) { $('i-err').textContent = 'Please enter your name so we can follow up.'; return show('i-err', true); }
+    var btn = $('i-send'); btn.disabled = true;
+    call('submitIssue', p).then(function (r) {
+      btn.disabled = false; $('i-text').value = '';
+      $('i-ok').textContent = r.message; show('i-ok', true);
+    }).catch(function (e) { btn.disabled = false; $('i-err').textContent = (e && e.message) || String(e); show('i-err', true); });
+  });
+  function render() { hideAll(); state.mode === 'staff' ? renderStaff() : renderVisitor(); ['o', 'p'].forEach(function (x) { $(x + '-doors').checked = false; }); syncDoors(); placeIssue(); }
 
   function load() {
     hideAll(); show('loading', true);
