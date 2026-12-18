@@ -368,7 +368,7 @@
             <span id="v-details-label">Details</span>
             <input type="text" id="v-details" maxlength="200" placeholder="A few words">
           </label>
-          <label class="field"><span>Who are you here to see? <span class="opt">(optional)</span></span><input type="text" id="v-host" maxlength="80"></label>
+          <label class="field hidden" id="v-host-box"><span>Who are you here to see? <span class="opt">(optional)</span></span><input type="text" id="v-host" maxlength="80"></label>
 
           <div data-issue-slot></div>
           <div class="alert error hidden" data-error role="alert"></div>
@@ -607,7 +607,7 @@
       $('i-ok').textContent = r.message; show('i-ok', true);
     }).catch(function (e) { btn.disabled = false; $('i-err').textContent = (e && e.message) || String(e); show('i-err', true); });
   });
-  function render() { hideAll(); state.mode === 'staff' ? renderStaff() : renderVisitor(); ['o', 'p'].forEach(function (x) { $(x + '-doors').checked = false; }); syncDoors(); placeIssue(); }
+  function render() { hideAll(); state.mode === 'staff' ? renderStaff() : renderVisitor(); ['o', 'p'].forEach(function (x) { $(x + '-doors').checked = false; }); syncDoors(); placeIssue(); show('v-host-box', !!state.askHost); }
 
   function load() {
     hideAll(); show('loading', true);
@@ -661,7 +661,7 @@
   function visitorSubmit() {
     var p = {
       action: 'in', personType: picked.t === '*' ? '' : picked.t, customType: picked.t === '*' ? $('v-custom').value.trim() : '', name: $('v-name').value.trim(), phone: $('v-phone').value.trim(), email: $('v-email').value.trim(),
-      reason: picked.v, details: $('v-details').value.trim(), host: $('v-host').value.trim()
+      reason: picked.v, details: $('v-details').value.trim(), host: state.askHost ? $('v-host').value.trim() : ''
     };
     if (!p.personType && !p.customType) return showError(picked.t === '*' ? 'Please type your role.' : 'Please choose who you are (for example Volunteer or Visitor).');
     if (p.name.length < 2) return showError('Please enter your full name.');
