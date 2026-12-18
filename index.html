@@ -542,15 +542,18 @@
     clearErrors();
     busy = true; btn.disabled = true;
     var ico = btn.querySelector('.ico'); if (ico) ico.className = 'spinner';
+    var spans = btn.querySelectorAll('span'), lab = spans.length ? spans[spans.length - 1] : btn, oldLab = lab.textContent;
+    lab.textContent = payload.action === 'out' ? 'Checking out\u2026' : 'Checking in\u2026';
+    var restore = function () { lab.textContent = oldLab; };
     payload.groupId = GROUP_ID; payload.device = device();
     call('submitCheckin', payload).then(function (res) {
-      busy = false; btn.disabled = false; if (ico) ico.className = 'ico';
+      busy = false; btn.disabled = false; if (ico) ico.className = 'ico'; restore();
       if (!res.ok) return showError(res.message);
       if (res.visitorToken) store(TOKEN_KEY, res.visitorToken);
       if (res.clearToken && state.mode === 'visitor') store(TOKEN_KEY, null);
       done(payload.action, res);
     }).catch(function (err) {
-      busy = false; btn.disabled = false; if (ico) ico.className = 'ico';
+      busy = false; btn.disabled = false; if (ico) ico.className = 'ico'; restore();
       showError((err && err.message) || String(err));
     });
   }
