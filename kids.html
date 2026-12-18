@@ -352,7 +352,7 @@
         <button class="btn btn-ghost" id="f-addkid" type="button">+ Add a child</button>
 
         <div class="sect"><span class="dot" style="background:var(--leaf)"></span>Who else may pick up? <span class="opt" style="font-family:var(--font);font-size:13px;font-weight:500">(optional)</span></div>
-        <p class="hint">Grandparents, friends, older siblings. Leaders will see this list at pickup.</p>
+        <p class="hint">Grandparents, friends, older siblings, the other parent. Leaders see this list at pickup. Tick "Can check in" for anyone who should also sign in with their own phone.</p>
         <div id="f-pickups"></div>
         <button class="btn btn-ghost" id="f-addpickup" type="button">+ Add a person</button>
 
@@ -552,12 +552,18 @@
         el('label', { cls: 'field' }, [el('span', { text: 'Phone' }), el('input', { type: 'tel', 'data-k': 'phone', maxlength: 30, value: p.phone || '' })])
       ])
     ]);
+    var acc = el('input', { type: 'checkbox', 'data-k': 'access' }); acc.checked = !!p.access;
+    var emailField = el('label', { cls: 'field' + (p.access ? '' : ' hidden') }, [el('span', { text: 'Their email (we\u2019ll send them how to set a PIN)' }),
+      el('input', { type: 'email', 'data-k': 'email', maxlength: 120, value: p.email || '' })]);
+    acc.addEventListener('change', function () { emailField.classList.toggle('hidden', !acc.checked); });
+    box.appendChild(el('label', { cls: 'check' }, [acc, el('span', { text: 'Can check in with their own phone (e.g. the other parent)' + (p.access ? (p.pinSet ? ' \u2713 PIN set' : ' \u00b7 hasn\u2019t set a PIN yet') : '') })]));
+    box.appendChild(emailField);
     $('f-pickups').appendChild(box);
   }
   function collect(container) {
     return Array.prototype.map.call($(container).children, function (box) {
       var o = { id: box.getAttribute('data-id') || '' };
-      box.querySelectorAll('[data-k]').forEach(function (i) { o[i.getAttribute('data-k')] = i.value.trim(); });
+      box.querySelectorAll('[data-k]').forEach(function (i) { o[i.getAttribute('data-k')] = i.type === 'checkbox' ? i.checked : i.value.trim(); });
       return o;
     });
   }
@@ -580,6 +586,7 @@
     }
     go('v-form');
   }
+  var separateOk = false;
   function saveForm() {
     var pin = $('f-pin').value.trim(), pin2 = $('f-pin2').value.trim();
     var p = { groupId: GROUP_ID, token: state.token, parentName: $('f-name').value.trim(), phone: $('f-phone').value.trim(), email: $('f-email').value.trim(),
@@ -597,8 +604,16 @@
         .catch(function (e) { busy(b, false, 'Save'); err(msg(e)); });
     } else {
       p.pin = pin;
-      call('kidsRegister', p).then(function (r) { busy(b, false, 'Save'); signedIn(r); })
-        .catch(function (e) { busy(b, false, 'Save'); err(msg(e)); });
+      p.separate = !!separateOk;
+      call('kidsRegister', p).then(function (r) { busy(b, false, 'Save'); separateOk = false; signedIn(r); })
+        .catch(function (e) {
+          busy(b, false, 'Save');
+          var m = msg(e);
+          if (m.indexOf('PICKUP_MATCH:') >= 0) {
+            separateOk = true;
+            err(m.split('PICKUP_MATCH:')[1] + ' To register a separate family anyway, tap Save again.');
+          } else err(m);
+        });
     }
   }
 
