@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>JC3 Kids Event Sign-up</title>
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* JC3 theme — taken from the church logo: slate diamond, white brush lettering. */
+  :root {
+    --slate: #435663;
+    --slate-deep: #2c3a44;
+    --ink: #1c262d;
+    --slate-soft: #6b7f8c;
+    --mist: #e7ecef;
+    --paper: #f5f3ef;
+    --card: #ffffff;
+    --sky: #9cc0d3;
+    --ok: #2f7d5b;
+    --ok-soft: #e3f1ea;
+    --warn: #a86a12;
+    --warn-soft: #fbf0dc;
+    --danger: #a83c32;
+    --danger-soft: #f8e4e1;
+    --radius: 18px;
+    --shadow: 0 1px 2px rgba(28,38,45,.06), 0 12px 32px rgba(28,38,45,.10);
+    --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --display: 'Montserrat', 'Inter', system-ui, sans-serif;
+    --brush: 'Caveat Brush', 'Montserrat', cursive;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    color: var(--ink);
+    background: var(--paper);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  /* Faint diamond pattern echoing the logo */
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background-image:
+      linear-gradient(45deg, rgba(67,86,99,.035) 25%, transparent 25%, transparent 75%, rgba(67,86,99,.035) 75%),
+      linear-gradient(45deg, rgba(67,86,99,.035) 25%, transparent 25%, transparent 75%, rgba(67,86,99,.035) 75%);
+    background-size: 56px 56px; background-position: 0 0, 28px 28px;
+  }
+  h1, h2, h3 { font-family: var(--display); letter-spacing: -.01em; margin: 0; }
+  a { color: var(--slate); }
+  .jc3-logo { display: block; width: 100%; height: 100%; }
+
+  .hero {
+    position: relative; overflow: hidden;
+    background: radial-gradient(120% 140% at 20% 0%, #566d7c 0%, var(--slate) 45%, var(--slate-deep) 100%);
+    color: #fff;
+  }
+  .hero .diamond {
+    position: absolute; border: 2px solid rgba(255,255,255,.10); transform: rotate(45deg); border-radius: 6px;
+  }
+  .hero .diamond.d1 { width: 220px; height: 220px; right: -70px; top: -60px; }
+  .hero .diamond.d2 { width: 120px; height: 120px; right: 90px; bottom: -70px; background: rgba(255,255,255,.04); }
+  .hero .diamond.d3 { width: 60px; height: 60px; left: -20px; bottom: 20px; border-color: rgba(255,255,255,.08); }
+  .logo-badge { width: 76px; height: 76px; flex: none; filter: drop-shadow(0 6px 14px rgba(0,0,0,.25)); }
+  .brand-name { font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.14); color: #fff; font-weight: 600; font-size: 13px; backdrop-filter: blur(4px);
+  }
+  .chip::before { content: ''; width: 7px; height: 7px; background: var(--sky); transform: rotate(45deg); border-radius: 1px; }
+
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+  .btn {
+    appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 600;
+    border-radius: 12px; padding: 12px 18px; transition: transform .08s ease, box-shadow .2s ease, background .2s ease, opacity .2s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn-primary { background: var(--slate); color: #fff; box-shadow: 0 6px 16px rgba(67,86,99,.35); }
+  .btn-primary:hover:not(:disabled) { background: var(--slate-deep); }
+  .btn-ghost { background: transparent; color: var(--slate); border: 1.5px solid var(--mist); }
+  .btn-ghost:hover { border-color: var(--sky); background: #f8fafb; }
+  .btn-sm { padding: 8px 12px; font-size: 14px; border-radius: 10px; }
+
+  label.field { display: block; font-size: 13px; font-weight: 600; color: var(--slate); margin-bottom: 14px; }
+  label.field > span { display: block; margin-bottom: 6px; }
+  input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea {
+    display: block; min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none;
+    width: 100%; font: inherit; font-size: 16px; color: var(--ink);
+    padding: 11px 12px; border: 1.5px solid var(--mist); border-radius: 10px; background: #fff; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  select { background-image: linear-gradient(45deg, transparent 50%, var(--slate) 50%), linear-gradient(135deg, var(--slate) 50%, transparent 50%);
+    background-position: calc(100% - 18px) 52%, calc(100% - 12px) 52%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 34px; }
+  input[type=date], input[type=datetime-local] { min-height: 46px; }
+  input::placeholder, textarea::placeholder { color: #9aa8b2; }
+  input[type=checkbox] { accent-color: var(--slate); }
+  input:focus, select:focus, textarea:focus { border-color: var(--slate); box-shadow: 0 0 0 4px rgba(67,86,99,.12); }
+  textarea { resize: vertical; min-height: 64px; }
+
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.danger { background: var(--danger-soft); color: var(--danger); }
+  .pill.muted { background: var(--mist); color: var(--slate); }
+
+  .alert { padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.4; }
+  .alert.error { background: var(--danger-soft); color: var(--danger); }
+  .alert.info { background: var(--mist); color: var(--slate-deep); }
+  .hidden { display: none !important; }
+
+  .spinner { width: 22px; height: 22px; border: 3px solid rgba(67,86,99,.2); border-top-color: var(--slate); border-radius: 50%; animation: spin .8s linear infinite; }
+  .btn .spinner { width: 18px; height: 18px; border-color: rgba(255,255,255,.35); border-top-color: #fff; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .rise { animation: rise .35s ease both; }
+</style>
+
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { background: #fff8ec; }
+    .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px 40px; }
+    .hero { padding: 28px 22px 84px; background: linear-gradient(135deg, #ffb347, #ff8a5c 55%, #e8684a); }
+    .hero-inner { position: relative; display: flex; gap: 16px; align-items: center; max-width: 560px; margin: 0 auto; }
+    .hero h1 { font-family: 'Baloo 2', var(--display); font-size: 28px; font-weight: 800; line-height: 1.05; margin-top: 4px; color: #fff; }
+    .hero .brand-name { color: rgba(255,255,255,.9); }
+    .main { margin-top: -60px; padding: 24px 22px 22px; position: relative; border-radius: 22px; }
+    .when { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+    .when span { background: #fff1dc; color: #8a4b12; border-radius: 999px; padding: 5px 12px; font-size: 14px; font-weight: 600; }
+    .desc { white-space: pre-wrap; color: var(--slate); line-height: 1.5; margin: 0 0 6px; }
+    h2.sec { font-family: 'Baloo 2', var(--display); font-size: 21px; margin: 26px 0 10px; color: var(--ink); }
+    .row2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+    .row3 { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+    @media (max-width: 420px) { .row2, .row3 { grid-template-columns: 1fr; } }
+    .kid { border: 1.5px solid #f2dcc0; border-radius: 16px; padding: 38px 14px 4px; margin: 0 0 12px; position: relative; background: #fffdf9; }
+    .kid .n { position: absolute; top: 10px; left: 14px; font-weight: 700; color: #c0661f; font-size: 14px; }
+    .kid .rm { position: absolute; top: 8px; right: 10px; background: none; border: 0; color: var(--slate-soft); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+    .add { width: 100%; border: 1.5px dashed #e0b98a; background: #fff; color: #8a4b12; border-radius: 14px; padding: 12px; font: inherit; font-weight: 600; cursor: pointer; }
+    .waiver { background: #f7f8fa; border-radius: 12px; padding: 12px 14px; font-size: 13.5px; line-height: 1.45; color: var(--slate); margin: 0 0 8px; white-space: pre-wrap; }
+    .big { width: 100%; font-size: 20px; padding: 18px; border-radius: 16px; margin-top: 20px; font-family: 'Baloo 2', var(--display); font-weight: 800; background: #e8684a; }
+    .big:hover:not(:disabled) { background: #c9553a; }
+    .signin { background: #eef6fb; border-radius: 14px; padding: 12px 14px; margin: 10px 0 0; font-size: 14px; }
+    .signin button.link { background: none; border: 0; padding: 0; color: var(--slate); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+    .done { text-align: center; padding: 30px 10px 10px; }
+    .done .big-emoji { font-size: 64px; }
+    .opt { font-weight: 400; color: var(--slate-soft); }
+    .loading { display: flex; justify-content: center; padding: 60px 0; }
+  </style>
+<script>
+/* Stand-in for google.script.run: calls the check-in API with no cookies. */
+(function () {
+  var API_URL = "https://script.google.com/macros/s/AKfycbyKXSAHbMSInmXCA4U7NYBOofnZob3NaP6lbfHRSK7ed3eQTTaQAF6M9YGib58_-46R/exec";
+  var q = new URLSearchParams(location.search);
+  var PAGE = {"type": "event", "defaultGroup": "kids", "fns": ["eventInfo", "eventPrefill", "eventSignup", "eventSelfCheckIn"], "skipPage": true};
+  window.PUB = {
+    groupId: (q.get('g') || q.get('group') || PAGE.defaultGroup).trim().toLowerCase(),
+    kiosk: q.get('kiosk') === '1' || q.get('kiosk') === 'true',
+    apiUrl: API_URL
+  };
+  function post(fn, args) {
+    return fetch(API_URL, { method: 'POST', credentials: 'omit', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+      .then(function (r) { if (!r.ok) throw new Error('Check-in is unavailable right now (' + r.status + '). Please try again.'); return r.json(); })
+      .then(function (d) { if (!d.ok) throw new Error(d.error || 'Something went wrong.'); return d.result; },
+        function (e) { throw new Error(e && /fetch|network|load/i.test(e.message) ? 'No connection to check-in. Check your internet and try again.' : (e.message || String(e))); });
+  }
+  var ready = PAGE.skipPage ? Promise.resolve(null) : post('publicPage', [PUB.groupId]).then(function (p) {
+    if (p && p.found && p.type !== PAGE.type && (p.type === 'kids' || PAGE.type === 'kids')) {
+      location.replace((p.type === 'kids' ? 'kids.html' : './') + location.search);
+      return new Promise(function () {});
+    }
+    var chip = document.getElementById('pubGroupName');
+    if (chip && p && p.name) chip.textContent = p.name;
+    return p;
+  }, function () { return null; });
+  function runner(ok, fail) {
+    var r = {
+      withSuccessHandler: function (f) { return runner(f, fail); },
+      withFailureHandler: function (f) { return runner(ok, f); }
+    };
+    PAGE.fns.forEach(function (fn) {
+      r[fn] = function () {
+        var args = Array.prototype.slice.call(arguments);
+        ready.then(function () { return post(fn, args); })
+          .then(function (res) { ok && ok(res); }, function (err) { fail && fail(err); });
+      };
+    });
+    return r;
+  }
+  window.google = { script: { run: runner(null, null) } };
+})();
+</script>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="logo-badge"><svg  xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="2300 570 2310 2310" class="jc3-logo" role="img" aria-label="JC3 logo">
+  <defs>
+    <style>
+      .jc3a {
+        fill: #fff;
+        stroke: #000;
+        stroke-miterlimit: 10;
+        stroke-width: .47px;
+      }
+
+      .jc3b {
+        fill: #435663;
+      }
+    </style>
+  </defs>
+  <rect class="jc3a" x="2691.65" y="963.61" width="1527.91" height="1527.91" transform="translate(2134.58 -1902.94) rotate(43.44)"/>
+  <path class="jc3b" d="M4349.36,1670.22c15.29-17.23-107.29-94.54-107.69-104.89-8.46-5.46-20.44,8.92-17.83-3.76.75-12.51-17.73-14.83-15.56-23.26-16.61-8.22-49.54-42.4-73.84-62.61-53.81-16.21-79.39-94.36-101.91-107.05-16.71-8.3-64.17-54.39-61.44-81.23-27.21,17.81-40.8-27.57-43.38-48.69-87.95-75.41-170.55-154.47-255.16-237.5-41.38-37.4-80.76-79.25-116.69-123.22-36.31-57.01-5.97-46.2-62.32-45.61-28.22-20.76-75-106.12-108.28-64.68-5.12,26.84,17.86,2.61,19.9,17.69-1.05,4.83,3.75,20.63,9.67,29.43,10.5-3.93,1.04,18.26-4.28,6.26-40.48-21.33-51.31,40.31-86.38,48.69-2.24,32.63-47.63,35.21-47.72,66.37-28.91,7.3-47.98,41.59-73.07,62.89-59.97-51.21-52.44-11.74-105.83,32.92-160.21,204.05-378.38,424.29-538.66,604.63-19.8,22.95-42.35,36.76-61.17,60.22-1.56,1.28-2.89,2.57-4,3.89-1.26,1.49-2.24,3.02-2.83,4.65-1.53,4.25-10.94,9.26-8.45,14.65,2.3,4.99,19.83,17.84,26.19,24.75,3.91,4.25,19.11,18.7,21.82,21.13,2.45,2.2,5.02,4.48,7.75,6.86,1.91,1.67,3.97,3.44,6.01,5.2.92.79,1.76,1.53,2.71,2.35,1.62,1.61,3.5,3.46,5.58,5.52.59.58,1.22,1.2,1.83,1.81,1.56,1.54,3.2,3.16,4.96,4.89,1.43,1.4,2.93,2.88,4.47,4.4.99.98,1.99,1.96,3.03,2.98.06.05.12.11.17.17,5.14,5.05,10.8,10.62,16.78,16.49-12.13,28.15,46.23,42.07,52.31,68.63,18.63,15.18,35.1,33.67,52.46,52.32.11,7.58,12.11,8.19,9.72,17.67-3.32,6.4,14.69,3.35,15.79,12.17,4.38,9.3,18.82,9.42,9,23.83,22.38-6,9.95,6.12,16.77,23.47,18.41,2.58-18.68,29.16,25.42,32.7,78.6,66.04,160.68,168.32,235.97,255,61.01,84.54,23.58,34.85,85.51,46.34,47.49,57.23,104.45,106.53,154.22,161.85,27.82,23.01,125.48,160.45,144.24,136.43,7.28-7.28,18.33-8.82,25.46-17.17,3.46,10.29,25.61,20.35,20.39,30.08,27.47,13.99-12.41,5.78-17,17.82,3.61,10.9,9.07-2.32,14.41,4.32-16.56,9.11,19.23,29.8,25.58,13.13,13.53-17.49,39.29,13.45,62.41-6.5,10.78-23.97,54.91-37.24,25.83-52.33-18.75-18.5-6.71-19.53,3.04-27.28,5.3,2.83,15.24,9.55,25.37,4.64-8.32,1.75,40.55-49.09,4.11-24.88,4.37-15.06,7.67-23.06,23.28-13.04-6.2,3.98-2.84,11.14,3.88,9.07,38.13-20.25,19.72-13.28,1.08-40.89,40.3-42.76,28.91-11.3,48.9-7,25.1-32.54,46.29-55.92,72.79-89.36,45.71-35.24-9.78,73.66,93.95-48.98,16.9-33.65,1.98-3.76.56-27.44,22.43,11.54,35.24-15.12,56.58-39.77,137.86-148.57,311.83-350.6,469.76-497.44,11.49,4.56,10.01-13.55,88.32-56.49,25.27-13.86,40.6-34.96,25.55-41.86-18.69-8.57-96.11-53.18-110.03-65.38ZM3920.02,2061.19c-1.81,5.23-4.52,10.08-7.17,12.82-3.28,3.4-6.43,3.51-7.58-2.94-.37-2.09-.54-4.83-.43-8.4-3.19.5-5.14-.08-6.45-1.28-1.3-1.18-1.99-2.98-2.64-4.99-.87-2.71-1.69-5.79-3.84-8.28,0,.02,0,.04.01.06,7.09,25.67-2.04,42.64-18.75,52.82-.31.19-.6.4-.91.58-.33.19-.69.36-1.03.55-5.95,3.33-12.74,5.89-20.07,7.7-.57.14-1.16.26-1.74.39-.98.22-1.95.46-2.94.66-19.09,3.84-41,3.14-59.97-.84-46.55-16.49-5.59,38.61,24.95,91.78,15.59,27.15,28.47,53.81,25.57,70.15,12.84,9.13-7.12,41.57-28.75,41.47-.07,0-.14.02-.21.02-.14.2-.29.38-.43.58-10.78,15.5-25.37,24.58-41.6,28.39-12.04,2.82-24.98,2.73-37.93.24-.66-.13-1.32-.22-1.98-.36-21.34-7.09-44.61-16.24-68.22-27.5-1.33-.64-2.67-1.3-4-1.95-1.52-.74-3.05-1.47-4.57-2.23-2.36-1.17-4.72-2.38-7.07-3.6-.5-.26-1-.51-1.5-.77-32.1-16.67-64.09-37.28-92.04-61.98-.19-.17-.38-.33-.57-.5-2.19-1.94-4.35-3.92-6.48-5.91-.42-.39-.85-.78-1.27-1.18-1.9-1.79-3.77-3.62-5.63-5.45-.63-.62-1.27-1.24-1.9-1.87-1.63-1.63-3.23-3.3-4.82-4.96-.82-.86-1.65-1.72-2.46-2.58-1.39-1.48-2.74-2.99-4.1-4.5-.97-1.08-1.94-2.16-2.9-3.25-1.18-1.35-2.32-2.72-3.47-4.08-1.08-1.28-2.16-2.57-3.21-3.87-1.01-1.24-1.99-2.5-2.97-3.75-1.13-1.45-2.26-2.9-3.37-4.38-.88-1.17-1.74-2.36-2.6-3.55-1.14-1.57-2.27-3.15-3.37-4.75-.8-1.16-1.58-2.34-2.36-3.51-1.08-1.62-2.15-3.26-3.19-4.9-.78-1.23-1.54-2.48-2.29-3.72-.97-1.59-1.92-3.19-2.85-4.81-.8-1.39-1.57-2.79-2.34-4.19-.8-1.46-1.59-2.93-2.36-4.41-.86-1.66-1.7-3.34-2.52-5.02-.4-.83-.8-1.66-1.19-2.49-.58-1.23-1.21-2.45-1.77-3.69-1.64-4.76-1.1-9.87.78-14.81,2.83-7.41,8.82-14.34,15.86-18.98,6.8-4.49,14.47-6.73,21.07-5.1,3.2.79,6.17,2.38,8.61,5.21-.46,8.18,4.1,18.05,10.14,26.72,5.75,8.26,12.85,15.43,18.27,18.98.81,2.08,1.76,4.04,2.83,5.91,7.92,13.96,22.48,22.38,36.57,30.63,12.8,7.49,25.22,14.85,31.91,26.12-.1.69.05,1.56.3,2.49,2.16,7.92,15.79,22.88,19.01,21.69.1-.04.17-.11.25-.18.52-.45.64-1.52.04-3.57-2.24-2.68-3.63-4.78-4.44-6.48-3.59-7.46,4.93-6,10.7-1.06.74.63,1.44,1.3,2.05,2.03,10.88,5.46,52.91,27.08,74.22,31.65,3.16.68,5.85.97,7.92.79,6.12-.53,6.87-5.22-2.13-16.87-3.86-5.35-7.73-10.78-11.6-16.24-32.08-45.28-63.9-93.78-88.21-139.64-10.79-20.35-20.02-40.14-27.2-58.92-.91-2.39-1.87-4.8-2.72-7.16-2.62-6.52-2.68-12.24-.99-17.39,4.89-14.89,24.63-24.86,40.98-34.62,5.21-3.11,10.07-6.2,14-9.43,5.15,1,9.69,3.81,13.71,7.2,7.24,6.09,12.8,14.07,17.07,16.89,0,0,0,0,0,0h0c51.78,26.74,85.95,41.35,106.92,46.86,39.39,10.36,32.11-11.43,6.72-45.66-25.93-34.96-70.71-82.86-103.84-122.66-.89-1.07-1.79-2.15-2.67-3.21-.04-.07-.09-.12-.14-.19-22.54-34.38-46.47-14.79-70.25,14.1-19.63,23.84-39.16,53.92-57.73,65.33-1.97,1.21-3.93,2.28-5.87,3.04-1.11,1.72-2.38,3.07-3.73,4.23-3.45,2.98-7.51,4.45-11.57,5.55-9.15,2.48-18.08,3.44-19.15,16.88-.06.73-.16,1.4-.17,2.22-17.07,12.66-43.82,20.29-58.01,34.27-111.83,34.27-260.31-59.95-262.62-178.57-.15-78,14.32-154.54,39.3-226.94,3.77-10.94,7.84-21.75,12.08-32.49.86-2.19,1.68-4.4,2.56-6.57,1.04-2.56,2.14-5.08,3.2-7.63,1.61-3.86,3.19-7.73,4.85-11.57.42-.96.86-1.9,1.28-2.86,49.75-113.3,124.05-213.72,205.41-289.84-.06.05-.13.1-.18.15-1.32,1.16-2.75,2.28-4.2,3.41-.3.24-.57.48-.88.71-1.53,1.16-3.16,2.29-4.83,3.42-.34.23-.64.46-.98.69-28.52,18.95-74.82,33.72-116.2,51.09-24.55,10.3-47.36,21.52-63.68,35.09-15.92,13.23-25.67,28.69-24.84,47.7-26.43,97.42-54.44,200.09-90.8,299.08-44.51,121.19-101.54,236.87-183.67,330.62-7.9,7.79-17.07,13.98-26.99,18.62-26.07,12.2-57.3,13.71-84.3,6-44.92-12.84-78.05-51.35-55.78-109.53-1.09-24.3,6.77-50.19,17.54-76.28,14.15-34.29,33.28-68.93,44-100.83.36-1.06.77-2.15,1.11-3.2.35-.42.7-.95,1.05-1.43,4.15-5.65,8.13-15.24,12.19-26.7,14.65-41.45,30.24-106.73,57.76-94.18,3.93,1.79,8.09,5.11,12.54,10.37,6.4,3.69,11.01,8.06,14.3,12.94,4.89,7.25,6.7,15.68,6.31,24.93-.36,8.68-2.61,18.06-6.01,27.85-6.72,19.33-17.8,40.22-27.38,60.3-9.07,19.03-16.72,37.3-17.93,52.81-.02.31-.08.63-.1.94-.31.74-.7,1.74-1.11,2.84-5.51,14.64-19.56,59.38-26.15,90.18-3.05,14.27-4.47,25.47-2.71,29.32,1,2.19,3.01,2.04,6.36-1.34.69-.69,1.42-1.49,2.22-2.45,14.39-13.25,27.48-27.71,39.63-42.87,6.59-8.23,12.87-16.68,18.92-25.27,7.55-10.72,14.75-21.63,21.62-32.67,5.95-9.56,11.73-19.16,17.29-28.77.99-3.38,3.04-8.28,5.62-13.75,11.16-23.68,32.11-57.77,18.75-22.64,1.47-.36,2.56-.72,3.48-1.09,3.55-1.44,3.55-3.32,3.48-8.16,0-.24,0-.43,0-.68.12.02.17,0,.29.02,4.51.61,1.95-2.22,2.02-4.8.02-.65.16-1.29.68-1.84.03,0,.05,0,.09,0,3.09.3,1.38-1.37,1.9-3.31.46-5.9,30.73-47.17,16.91-40.8-1.09,1.79-2.05,3.33-2.95,4.75-22.3,35.24,14.15-42.62,26.25-70.42,1.04-2.39,1.92-4.46,2.55-6,12.37-30.17,24.75-62.5,36.97-95.25,8.52-22.84,16.95-45.85,25.23-68.54,1.81-4.96,3.63-9.94,5.42-14.86.08-.88.29-1.91.55-3.02.9-3.77,2.75-8.72,5.09-14.34,10.58-25.47,30.69-64.09,13.27-63.16-.89.3-1.8.62-2.69.92-11.06,3.71-22.36,7.63-33.76,11.67-3.31,1.17-6.6,2.32-9.92,3.51-21.39,7.67-42.99,15.74-64.05,23.81-24.37,9.34-48.01,18.67-69.58,27.36-8.05-.74-18.71,5.57-29.58,11.95-12.61,7.39-25.5,14.82-34.99,11.46-.57-.2-1.14-.42-1.69-.71-4.55-2.37-8.17-7.69-10.42-17.25-.13-.54-.27-1.02-.39-1.58-1-1.37-1.91-2.7-2.82-4.03-9.1-13.36-13.46-25.09-14-35.37-1.04-20.19,12.56-34.86,33.41-45.6,8.36-4.31,17.88-7.98,28.1-11.13,6.42-1.97,13.1-3.75,19.95-5.33,6.37-3.61,13.11-7.02,20.06-10.3,20.82-9.84,43.77-18.4,66.46-26.75,17.27-6.35,34.36-12.59,50.2-19.19,2.76-1.19,7.93-3.69,14.29-6.7,13.91-6.58,33.47-15.61,45.72-18.7,3.3-.83,6.03-1.2,8.02-1.01,4.2.41,4.93,3.45-.31,10.75-1.41,1.96-3.25,4.23-5.56,6.83,1.09-1.35,2.62-2.87,4.46-4.51,11.97-10.64,38.79-26.85,68.18-41.54,32.58-16.28,68.28-30.65,90.33-33.44,21.75-2.75,30.19,5.79,9.28,34.9-6.26,8.71-15.1,19.24-27.06,31.89-11.66,26.75-9.07,28.22.07,17.53,2.92-3.41,6.51-8.07,10.51-13.54,11.39-15.55,26.14-37.66,38.47-56.49,9.12-13.92,16.92-26.05,21.05-32.4,5.23-.9,10.79-2.38,16.52-4.21,12.81-4.09,26.56-9.99,39.97-15.68,6.1-2.59,12.13-5.13,17.96-7.43,23.45-9.25,43.62-14.45,52.51-3,4.75,6.12,6.26,17.04,3.29,34.68-.03.2-.06.38-.09.58-.15.97-.34,1.98-.52,2.98-1.08,5.61-2.55,11.81-4.5,18.73-.03.1-.05.18-.07.28,0,0,0,.01,0,.02.09-.07.17-.12.26-.19,28.31-21.12,55.93-37.01,84.3-47.49,34.96-12.91,71.06-17.55,111.05-13.12,10.45,1.16,21.15,2.92,32.18,5.31-.77,2.93-.41,4.75.6,5.95,1.02,1.21,2.72,1.77,4.75,2.01,5.07.59,11.96-.6,13.99,2.85,1.6,1.01,3.23,3.68,5.05,6.73,4.16,6.97,9.32,15.9,17.51,11.31.36.12.69.28,1.04.4,25.82,9.23,35.83,34.11,52.12,48.31,2.53,12.27,3.62,24.28,3.58,35.85-.07,18.72-3.18,36.27-8.28,51.84-6,18.29-14.75,33.84-24.54,45.32-16.29,19.11-35.45,26.97-49.6,17.46-12.04-8.09-20.44-28.75-20.37-65.72.03-14.32,1.31-31.07,4.17-50.51-.02,0-.04,0-.06.01-49.21,8.23-92.78,27.18-131.36,53.28-62.86,42.53-112.38,104.12-151.1,169.63-.3.51-.61,1.02-.92,1.53-1.07,1.82-2.12,3.64-3.17,5.46-2.14,3.69-4.24,7.36-6.27,11.02-.43.77-.85,1.54-1.28,2.31-1.8,3.27-3.57,6.52-5.28,9.76-17.93,33.51-33.21,67.41-46.15,99.79-5.52,13.81-10.64,27.36-15.34,40.46-18.97,70.16-27.15,118.4-26.79,149.6.43,37.12,12.98,50.08,34,46.82,26.06-4.04,65.12-32.95,110.13-71.4,21.54-18.41,44.44-38.99,67.95-60.08.32-1.54.3-3.14.12-4.78-.24-2.16-.87-4.4-1.84-6.72-4.62-10.98-16.54-23.49-27.46-36-14.62-16.76-27.25-33.48-17.87-46.43,3.2-4.42,8.88-8.41,18.02-11.8,3.77,7.88,8.16,15.3,12.74,22.08,7.49,11.07,15.5,20.36,22.28,26.89,6.2,5.97,11.33,9.6,14.08,10.19,4.15.89,2.81-5.19-8.68-20.85-5.77-7.86-14.06-18.09-25.55-31.1,0,0,0,0,0-.01-.37-.35-.68-.67-1.01-1.01-10.32-10.36-1.89-14.3,10.15-17.77,10.64-3.06,24.05-5.77,29.81-12.23.06-.03.11-.05.16-.08,8.53-4.6,15.11-2.62,20.8,2.29.38.34.76.68,1.14,1.04.05.05.1.09.15.14,10.36,9.95,17.94,29.1,29.64,33.95,1.98.82,4.08,1.24,6.33,1.12.21-.4.42-.76.63-1.16,4.71-8.82,9.15-16.57,13.4-23.34,11.4-18.2,21.38-29.28,31.32-34.58,17.6-9.41,35.08-.72,60.09,18.77,10.17,7.92,21.57,17.61,34.74,28.59.5,1.08.92,2.18,1.29,3.29,3.9,11.77.38,24.99-6.26,38.26-8.87,17.73-23.31,35.54-33.09,50.11-4,5.96-7.19,11.36-8.92,16.01-.8,2.14-1.32,4.13-1.42,5.92,2.15,2.77,4.36,5.58,6.62,8.41,8.43,10.57,17.58,21.55,27.11,32.87,20.28,24.08,42.28,49.72,62.72,76.37,27.42,35.75,52,73.31,65.87,111.32,7.29,19.98,11.64,40.09,11.84,60.13.03.17.04.34.06.51.52,4.02-.36,8.94-1.96,13.57ZM4248.94,1600.36c.13-.55.44-.92.96-1.15.36.99.13,1.46-.96,1.15Z"/>
+</svg></div>
+      <div>
+        <div class="brand-name">JC3 Children's Ministry</div>
+        <h1 id="ev-name">Event sign-up</h1>
+      </div>
+    </div>
+  </header>
+  <div class="wrap">
+    <section class="card main">
+      <div id="loading" class="loading"><span class="spinner"></span></div>
+      <div id="fatal" class="alert error hidden"></div>
+
+      <div id="view-form" class="hidden">
+        <div class="when" id="ev-when"></div>
+        <p class="desc" id="ev-desc"></p>
+        <div class="alert hidden" id="ev-full" style="background:#fdecea;color:#9b2c2c">This event is full. Please contact the church office to join the waiting list.</div>
+
+        <div class="signin" id="signin">
+          Already registered for Sunday kids check-in?
+          <button class="link" type="button" id="si-open">Sign in to fill this in</button>
+          <div id="si-panel" class="hidden" style="margin-top:10px">
+            <div class="row2">
+              <label class="field"><span>Phone</span><input type="tel" id="si-phone" inputmode="tel"></label>
+              <label class="field"><span>4-digit PIN</span><input type="password" id="si-pin" inputmode="numeric" maxlength="4"></label>
+            </div>
+            <div class="alert error hidden" id="si-err"></div>
+            <button class="btn btn-ghost" id="si-go" type="button" style="width:100%">Sign in</button>
+          </div>
+        </div>
+
+        <h2 class="sec">Parent / guardian</h2>
+        <div class="row2">
+          <label class="field"><span>Full name</span><input type="text" id="g-name" autocomplete="name" maxlength="80"></label>
+          <label class="field"><span>Relationship</span><select id="g-rel"><option>Parent</option><option>Grandparent</option><option>Guardian</option><option>Other</option></select></label>
+        </div>
+        <div class="row2">
+          <label class="field"><span>Phone</span><input type="tel" id="g-phone" autocomplete="tel" inputmode="tel" maxlength="30"></label>
+          <label class="field"><span>Second phone <span class="opt">(optional)</span></span><input type="tel" id="g-phone2" inputmode="tel" maxlength="30"></label>
+        </div>
+        <label class="field"><span>Email (for your confirmation)</span><input type="email" id="g-email" autocomplete="email" maxlength="120"></label>
+
+        <h2 class="sec">Emergency contact</h2>
+        <div class="row3">
+          <label class="field"><span>Name</span><input type="text" id="e-name" maxlength="80"></label>
+          <label class="field"><span>Relationship</span><input type="text" id="e-rel" maxlength="40" placeholder="e.g. Aunt"></label>
+          <label class="field"><span>Phone</span><input type="tel" id="e-phone" inputmode="tel" maxlength="30"></label>
+        </div>
+
+        <h2 class="sec">Children</h2>
+        <div id="kids"></div>
+        <button class="add" type="button" id="add-kid">+ Add another child</button>
+
+        <div id="days-box" class="hidden">
+          <h2 class="sec">Which days?</h2>
+          <div id="days" style="display:flex;flex-direction:column;gap:6px"></div>
+        </div>
+
+        <h2 class="sec">Pickup</h2>
+        <label class="field"><span>Who else may pick up your child? <span class="opt">(optional)</span></span><input type="text" id="g-pickups" maxlength="300" placeholder="e.g. Grandma Jo (757-555-1234)"></label>
+        <p class="opt" style="font-size:13px;margin:-6px 0 0">For safety, a leader releases each child only to you, the people listed here, or someone you approve with your pickup code.</p>
+
+        <h2 class="sec">A little more</h2>
+        <label class="field"><span>How did you hear about this event? <span class="opt">(optional)</span></span><select id="g-heard"><option value=""></option></select></label>
+        <label class="field hidden" id="don-field"><span>Donation <span class="opt">(optional)</span></span><select id="g-don"><option value=""></option></select></label>
+
+        <div id="waivers" class="hidden">
+          <h2 class="sec">Waivers</h2>
+          <div class="waiver" id="w-photo"></div>
+          <label class="field"><span>Type your full name to sign the photo waiver</span><input type="text" id="w-photo-sig" maxlength="80"></label>
+          <div class="waiver" id="w-liab"></div>
+          <label class="field"><span>Type your full name to sign the liability waiver</span><input type="text" id="w-liab-sig" maxlength="80"></label>
+        </div>
+
+        <div class="alert error hidden" id="err" role="alert"></div>
+        <button class="btn btn-primary big" id="submit"><span class="ico"></span><span>Sign up</span></button>
+      </div>
+
+      <div id="view-checkin" class="hidden">
+        <h2 class="sec" style="margin-top:0">Event check-in</h2>
+        <p style="color:var(--slate);margin:0 0 14px">Enter the phone number and email you used when you signed up.</p>
+        <label class="field"><span>Phone</span><input type="tel" id="ci-phone" inputmode="tel" autocomplete="tel"></label>
+        <label class="field"><span>Email</span><input type="email" id="ci-email" autocomplete="email"></label>
+        <div class="alert error hidden" id="ci-err" role="alert"></div>
+        <button class="btn btn-primary big" id="ci-go"><span class="ico"></span><span>Check in my children</span></button>
+        <p class="opt" style="text-align:center;font-size:13px;margin-top:14px">Not signed up yet? <a href="#" id="ci-signup">Sign up here</a></p>
+      </div>
+
+      <div id="view-code" class="done hidden">
+        <div class="big-emoji">✅</div>
+        <h2 style="font-family:'Baloo 2',var(--display);font-size:26px" id="code-msg"></h2>
+        <p style="color:var(--slate);margin:14px 0 4px">Your pickup code</p>
+        <div id="code" style="font-family:'Baloo 2',var(--display);font-size:64px;font-weight:800;letter-spacing:.18em;color:#e8684a;line-height:1"></div>
+        <p style="color:var(--slate);font-size:14px;line-height:1.5;margin:14px 0 0">Take a screenshot. At pickup, show this code to a leader. They'll release your child to you or to someone on your pickup list.</p>
+      </div>
+
+      <div id="view-done" class="done hidden">
+        <div class="big-emoji">🎉</div>
+        <h2 style="font-family:'Baloo 2',var(--display);font-size:28px">You're signed up!</h2>
+        <p id="done-msg" style="color:var(--slate)"></p>
+        <button class="btn btn-ghost" id="again" style="margin-top:10px">Sign up another family</button>
+      </div>
+    </section>
+    <p class="foot" style="text-align:center;font-size:13px;color:var(--slate-soft);margin-top:16px">Your details are only used by James City Community Church to care for your children.</p>
+  </div>
+
+<script>
+  var QS = new URLSearchParams(location.search);
+  var EVENT_ID = (QS.get('e') || '').trim(), CHECKIN = QS.get('checkin') === '1';
+  var info = null, token = null, kidCount = 0;
+  function $(id) { return document.getElementById(id); }
+  function show(id, on) { $(id).classList.toggle('hidden', !on); }
+  function call(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (res, rej) { var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); });
+  }
+  function msg(e) { return (e && e.message) || String(e); }
+  function fmtDay(ymd) { if (!ymd) return ''; var p = ymd.split('-'); return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+  function opts(sel, list) { list.forEach(function (x) { sel.add(new Option(x, x)); }); }
+
+  function addKid(k) {
+    k = k || {};
+    kidCount++;
+    var d = document.createElement('div'); d.className = 'kid';
+    d.innerHTML = '<span class="n"></span><button type="button" class="rm">Remove</button>' +
+      '<label class="field"><span>Child\u2019s first and last name</span><input type="text" class="k-name" maxlength="80"></label>' +
+      '<div class="row3"><label class="field"><span>Birthday</span><input type="date" class="k-birth"></label>' +
+      '<label class="field"><span>Grade</span><select class="k-grade"><option value=""></option></select></label>' +
+      '<label class="field"><span>Gender</span><select class="k-gender"><option value=""></option><option>Female</option><option>Male</option></select></label></div>' +
+      '<label class="field"><span>Allergies or health needs <span class="opt">(optional)</span></span><input type="text" class="k-health" maxlength="300" placeholder="e.g. Peanut allergy, inhaler"></label>';
+    opts(d.querySelector('.k-grade'), info.gradeList);
+    d.querySelector('.k-name').value = k.name || ''; d.querySelector('.k-birth').value = k.birthdate || '';
+    d.querySelector('.k-health').value = k.health || '';
+    d.querySelector('.rm').addEventListener('click', function () { d.remove(); number(); });
+    $('kids').appendChild(d); number();
+  }
+  function number() {
+    var all = $('kids').querySelectorAll('.kid');
+    all.forEach(function (k, i) { k.querySelector('.n').textContent = 'Child ' + (i + 1); k.querySelector('.rm').classList.toggle('hidden', all.length < 2); });
+  }
+
+  function render() {
+    document.title = info.name + ' \u00b7 Sign up';
+    $('ev-name').textContent = info.name;
+    var w = $('ev-when'); w.innerHTML = '';
+    var span = function (t) { if (t) { var s = document.createElement('span'); s.textContent = t; w.appendChild(s); } };
+    span('\ud83d\udcc5 ' + fmtDay(info.start) + (info.end && info.end !== info.start ? ' \u2013 ' + fmtDay(info.end) : ''));
+    span(info.times && '\u23f0 ' + info.times); span(info.location && '\ud83d\udccd ' + info.location); span(info.grades && '\ud83c\udf92 ' + info.grades);
+    if (info.spotsLeft != null && !info.full) span(info.spotsLeft + ' spot' + (info.spotsLeft === 1 ? '' : 's') + ' left');
+    $('ev-desc').textContent = info.description || '';
+    show('ev-full', info.full); $('submit').disabled = info.full;
+    opts($('g-heard'), info.heardList); opts($('g-don'), info.donationList);
+    show('don-field', info.askDonation); show('waivers', info.waivers);
+    $('w-photo').textContent = info.photoWaiver; $('w-liab').textContent = info.liabilityWaiver;
+    addKid();
+    var dl = info.days || [];
+    show('days-box', dl.length > 1);
+    var db = $('days'); db.innerHTML = '';
+    dl.forEach(function (d) {
+      var l = document.createElement('label'); l.className = 'check'; l.style.margin = '0';
+      l.innerHTML = '<input type="checkbox" checked value="' + d + '"> <span></span>'; l.querySelector('span').textContent = fmtDay(d);
+      db.appendChild(l);
+    });
+    show('loading', false);
+    if (CHECKIN && dl.indexOf(info.today) >= 0) show('view-checkin', true);
+    else show('view-form', true);
+  }
+
+  $('add-kid').addEventListener('click', function () { addKid(); });
+  $('si-open').addEventListener('click', function () { $('si-panel').classList.toggle('hidden'); });
+  $('si-go').addEventListener('click', function () {
+    show('si-err', false); $('si-go').disabled = true;
+    call('eventPrefill', { phone: $('si-phone').value, pin: $('si-pin').value }).then(function (r) {
+      $('si-go').disabled = false; token = r.token;
+      var f = r.family;
+      $('g-name').value = f.parentName || ''; $('g-phone').value = f.phone || ''; $('g-email').value = f.email || '';
+      $('kids').innerHTML = '';
+      f.children.forEach(function (c) { addKid({ name: [c.first, c.last].filter(Boolean).join(' '), birthdate: c.birthdate, health: [c.allergies, c.medical].filter(Boolean).join('; ') }); });
+      if (!f.children.length) addKid();
+      $('signin').innerHTML = '\u2705 Filled in from your Sunday check-in details. Please check everything below, and remove any child who isn\u2019t coming.';
+    }).catch(function (e) { $('si-go').disabled = false; $('si-err').textContent = msg(e); show('si-err', true); });
+  });
+
+  $('submit').addEventListener('click', function () {
+    var kids = [].map.call($('kids').querySelectorAll('.kid'), function (k) {
+      return { name: k.querySelector('.k-name').value.trim(), birthdate: k.querySelector('.k-birth').value, grade: k.querySelector('.k-grade').value,
+        gender: k.querySelector('.k-gender').value, health: k.querySelector('.k-health').value.trim() };
+    });
+    var p = { eventId: EVENT_ID, token: token, guardianName: $('g-name').value.trim(), relationship: $('g-rel').value, phone: $('g-phone').value.trim(),
+      phone2: $('g-phone2').value.trim(), email: $('g-email').value.trim(), emergencyName: $('e-name').value.trim(), emergencyRelationship: $('e-rel').value.trim(),
+      emergencyPhone: $('e-phone').value.trim(), heard: $('g-heard').value, donation: $('g-don').value,
+      photoSignature: $('w-photo-sig').value.trim(), liabilitySignature: $('w-liab-sig').value.trim(), children: kids,
+      pickups: $('g-pickups').value.trim(), days: [].map.call($('days').querySelectorAll('input:checked'), function (c) { return c.value; }) };
+    var err = '';
+    if (p.guardianName.length < 3) err = 'Please enter your full name.';
+    else if (p.phone.replace(/\D/g, '').length < 10) err = 'Please enter your phone number with area code.';
+    else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)) err = 'Please enter your email.';
+    else if (!p.emergencyName || p.emergencyPhone.replace(/\D/g, '').length < 10) err = 'Please add an emergency contact with a phone number.';
+    else if (kids.some(function (k) { return k.name.split(' ').filter(Boolean).length < 2; })) err = 'Please enter each child\u2019s first and last name.';
+    else if ((info.days || []).length > 1 && !p.days.length) err = 'Please pick at least one day.';
+    else if (info.waivers && (p.photoSignature.length < 3 || p.liabilitySignature.length < 3)) err = 'Please type your name to sign both waivers.';
+    if (err) { $('err').textContent = err; show('err', true); return; }
+    show('err', false);
+    var b = $('submit'); b.disabled = true; b.querySelector('.ico').className = 'spinner';
+    call('eventSignup', p).then(function (r) {
+      b.disabled = false; b.querySelector('.spinner').className = 'ico';
+      $('done-msg').textContent = r.message; show('view-form', false); show('view-done', true); window.scrollTo(0, 0);
+    }).catch(function (e) {
+      b.disabled = false; var s = b.querySelector('.spinner'); if (s) s.className = 'ico';
+      $('err').textContent = msg(e); show('err', true);
+    });
+  });
+  $('again').addEventListener('click', function () { location.reload(); });
+  $('ci-signup').addEventListener('click', function (e) { e.preventDefault(); show('view-checkin', false); show('view-form', true); });
+  $('ci-go').addEventListener('click', function () {
+    show('ci-err', false);
+    var b = $('ci-go'); b.disabled = true; b.querySelector('.ico').className = 'spinner';
+    call('eventSelfCheckIn', { eventId: EVENT_ID, phone: $('ci-phone').value, email: $('ci-email').value }).then(function (r) {
+      $('code').textContent = r.code; $('code-msg').textContent = r.message;
+      show('view-checkin', false); show('view-code', true); window.scrollTo(0, 0);
+    }).catch(function (e) {
+      b.disabled = false; var s = b.querySelector('.spinner'); if (s) s.className = 'ico';
+      $('ci-err').textContent = msg(e); show('ci-err', true);
+    });
+  });
+
+  if (!EVENT_ID) { show('loading', false); $('fatal').textContent = 'This link is missing the event. Please scan the QR code again.'; show('fatal', true); }
+  else call('eventInfo', EVENT_ID).then(function (r) { info = r; render(); })
+    .catch(function (e) { show('loading', false); $('fatal').textContent = msg(e); show('fatal', true); });
+</script>
+</body>
+</html>

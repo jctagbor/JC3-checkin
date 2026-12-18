@@ -178,7 +178,7 @@
 (function () {
   var API_URL = "https://script.google.com/macros/s/AKfycbyKXSAHbMSInmXCA4U7NYBOofnZob3NaP6lbfHRSK7ed3eQTTaQAF6M9YGib58_-46R/exec";
   var q = new URLSearchParams(location.search);
-  var PAGE = {"type": "checkin", "defaultGroup": "staff", "fns": ["getCheckinState", "submitCheckin", "submitIssue"]};
+  var PAGE = {"type": "checkin", "defaultGroup": "staff", "fns": ["getCheckinState", "submitCheckin", "submitIssue"], "skipPage": null};
   window.PUB = {
     groupId: (q.get('g') || q.get('group') || PAGE.defaultGroup).trim().toLowerCase(),
     kiosk: q.get('kiosk') === '1' || q.get('kiosk') === 'true',
@@ -191,7 +191,7 @@
       .then(function (d) { if (!d.ok) throw new Error(d.error || 'Something went wrong.'); return d.result; },
         function (e) { throw new Error(e && /fetch|network|load/i.test(e.message) ? 'No connection to check-in. Check your internet and try again.' : (e.message || String(e))); });
   }
-  var ready = post('publicPage', [PUB.groupId]).then(function (p) {
+  var ready = PAGE.skipPage ? Promise.resolve(null) : post('publicPage', [PUB.groupId]).then(function (p) {
     if (p && p.found && p.type !== PAGE.type && (p.type === 'kids' || PAGE.type === 'kids')) {
       location.replace((p.type === 'kids' ? 'kids.html' : './') + location.search);
       return new Promise(function () {});
