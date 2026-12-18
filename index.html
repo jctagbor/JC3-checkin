@@ -120,6 +120,9 @@
 </style>
 
   <style>
+    .timepick { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 8px; }
+    .timepick.noday { grid-template-columns: 1fr 1fr 1fr; }
+    .timepick.noday #s-day { display: none; }
     .wrap { max-width: 480px; margin: 0 auto; padding: 0 16px 32px; }
     .hero { padding: 28px 22px 84px; }
     .hero-inner { position: relative; display: flex; gap: 16px; align-items: center; max-width: 480px; margin: 0 auto; }
@@ -277,8 +280,14 @@
           <p id="s-adjust-help"></p>
           <label class="field">
             <span id="s-adjust-label">Actual time</span>
-            <input type="datetime-local" id="s-when">
           </label>
+          <div class="timepick" id="s-when">
+            <select id="s-day" aria-label="Day"><option value="0">Today</option><option value="1">Yesterday</option></select>
+            <select id="s-hr" aria-label="Hour"></select>
+            <select id="s-min" aria-label="Minute"></select>
+            <select id="s-ap" aria-label="AM or PM"><option>AM</option><option>PM</option></select>
+          </div>
+          <div style="height:14px"></div>
           <label class="field" style="margin-bottom:0">
             <span id="s-note-label">Note</span>
             <textarea id="s-note" maxlength="300" placeholder="e.g. Got here at 8:45 but forgot to scan"></textarea>
@@ -461,8 +470,7 @@
     $('s-adjust-label').textContent = isIn ? 'When did you actually leave?' : 'When did you actually arrive?';
     $('s-adjust-help').textContent = 'Your tap time is saved too, and admins will see that this entry was edited. You can go back up to ' + g.maxCorrectionHours + ' hours.';
     $('s-note-label').textContent = g.requireNote ? 'Note (required)' : 'Note (optional)';
-    $('s-when').max = localInputValue(new Date());
-    $('s-when').min = localInputValue(new Date(Date.now() - g.maxCorrectionHours * 3600000));
+    $('s-day').parentNode.classList.toggle('noday', g.maxCorrectionHours <= new Date().getHours());
 
     var foot = 'Signed in as <strong></strong><br><a href="https://accounts.google.com/AccountChooser?continue=' +
       encodeURIComponent(BASE_URL + '?g=' + GROUP_ID) + '">Not you? Switch account</a>' +
@@ -558,8 +566,10 @@
       store('jc3_last_reason', p.reason);
     }
     if (adjusting) {
-      if (!$('s-when').value) return showError('Please pick the time.');
-      p.claimedTime = new Date($('s-when').value).toISOString();
+      var when = pickedTime();
+      if (when > Date.now() + 60000) return showError('That time is later than now. Please pick an earlier time.');
+      if (when < Date.now() - state.group.maxCorrectionHours * 3600000) return showError('You can only go back ' + state.group.maxCorrectionHours + ' hours. Please ask an admin to fix older times.');
+      p.claimedTime = new Date(when).toISOString();
       p.note = $('s-note').value.trim();
       if (state.group.requireNote && !p.note) return showError('Please add a short note saying why the time is different.');
     }
@@ -599,8 +609,22 @@
     var open = !$('s-adjust').classList.toggle('hidden');
     $('s-toggle').textContent = open ? 'Use the current time instead'
       : (state.open ? 'Left earlier? Use a different check-out time' : 'Forgot to tap earlier? Use a different time');
-    if (open) $('s-when').value = localInputValue(new Date());
+    if (open) setPicker(new Date());
   });
+  (function () {
+    for (var h = 1; h <= 12; h++) $('s-hr').add(new Option(String(h), String(h)));
+    for (var m = 0; m < 60; m += 5) $('s-min').add(new Option(':' + String(m).padStart(2, '0'), String(m)));
+  })();
+  function setPicker(d) {
+    var m = Math.floor(d.getMinutes() / 5) * 5, h = d.getHours();
+    $('s-day').value = '0'; $('s-hr').value = String(h % 12 || 12); $('s-min').value = String(m); $('s-ap').value = h < 12 ? 'AM' : 'PM';
+  }
+  function pickedTime() {
+    var d = new Date(); d.setDate(d.getDate() - Number($('s-day').value));
+    var h = Number($('s-hr').value) % 12 + ($('s-ap').value === 'PM' ? 12 : 0);
+    d.setHours(h, Number($('s-min').value), 0, 0);
+    return d.getTime();
+  }
   $('v-in').addEventListener('click', visitorSubmit);
   $('v-out').addEventListener('click', function () { send($('v-out'), { action: 'out', visitorToken: read(TOKEN_KEY) || '' }); });
   $('v-not-me').addEventListener('click', function () { store(TOKEN_KEY, null); state.open = null; render(); });
