@@ -122,7 +122,7 @@
   <style>
     .timepick { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 8px; }
     .timepick.noday { grid-template-columns: 1fr 1fr 1fr; }
-    .timepick.noday #s-day { display: none; }
+    .timepick.noday select:first-child { display: none; }
     .wrap { max-width: 480px; margin: 0 auto; padding: 0 16px 32px; }
     .hero { padding: 28px 22px 84px; }
     .hero-inner { position: relative; display: flex; gap: 16px; align-items: center; max-width: 480px; margin: 0 auto; }
@@ -279,7 +279,6 @@
             <textarea id="s-note" maxlength="300" placeholder="e.g. Got here at 8:45 but forgot to scan"></textarea>
           </label>
         </div>
-
         <div id="s-reason-box">
           <div class="section-title">Why are you in the building?</div>
           <div class="reasons" id="s-reasons"></div>
@@ -302,6 +301,22 @@
           <div class="who" id="v-open-name"></div>
           <div class="status in"><span class="dot"></span><span id="v-open-text"></span></div>
           <div class="clock"><div class="t" data-clock>--:--</div><div class="d" data-date></div></div>
+          <button class="toggle hidden" id="o-toggle" type="button" style="margin:8px auto 16px"></button>
+        <div class="panel hidden" id="o-adjust">
+          <p id="o-adjust-help"></p>
+          <label class="field" for="o-hr" style="margin-bottom:6px"><span id="o-adjust-label">Actual time</span></label>
+          <div class="timepick" id="o-when">
+            <select id="o-day" aria-label="Day"><option value="0">Today</option><option value="1">Yesterday</option></select>
+            <select id="o-hr" aria-label="Hour"></select>
+            <select id="o-min" aria-label="Minute"></select>
+            <select id="o-ap" aria-label="AM or PM"><option>AM</option><option>PM</option></select>
+          </div>
+          <div style="height:14px"></div>
+          <label class="field" style="margin-bottom:0">
+            <span id="o-note-label">Note</span>
+            <textarea id="o-note" maxlength="300" placeholder="e.g. Got here at 8:45 but forgot to scan"></textarea>
+          </label>
+        </div>
           <div class="alert error hidden" data-error role="alert"></div>
           <button class="btn btn-primary big out" id="v-out"><span class="ico"></span><span>Check out</span></button>
           <button class="toggle" id="v-not-me" type="button">Not you? Start a new check-in</button>
@@ -323,6 +338,23 @@
             <label class="field"><span>Email <span class="opt">(optional)</span></span><input type="email" id="v-email" autocomplete="email" maxlength="120"></label>
           </div>
 
+          <div class="clock" style="margin:4px 0 0"><div class="t" data-clock>--:--</div><div class="d" data-date></div></div>
+          <button class="toggle hidden" id="v-toggle" type="button" style="margin:8px auto 16px"></button>
+        <div class="panel hidden" id="v-adjust">
+          <p id="v-adjust-help"></p>
+          <label class="field" for="v-hr" style="margin-bottom:6px"><span id="v-adjust-label">Actual time</span></label>
+          <div class="timepick" id="v-when">
+            <select id="v-day" aria-label="Day"><option value="0">Today</option><option value="1">Yesterday</option></select>
+            <select id="v-hr" aria-label="Hour"></select>
+            <select id="v-min" aria-label="Minute"></select>
+            <select id="v-ap" aria-label="AM or PM"><option>AM</option><option>PM</option></select>
+          </div>
+          <div style="height:14px"></div>
+          <label class="field" style="margin-bottom:0">
+            <span id="v-note-label">Note</span>
+            <textarea id="v-note" maxlength="300" placeholder="e.g. Got here at 8:45 but forgot to scan"></textarea>
+          </label>
+        </div>
           <div class="section-title" style="margin-top:6px">Why are you in the building?</div>
           <div class="reasons" id="v-reasons"></div>
           <label class="field hidden" id="v-details-field">
@@ -463,13 +495,7 @@
     $('s-go-label').textContent = isIn ? 'Check out' : 'Check in';
     $('s-go').classList.toggle('out', isIn);
 
-    show('s-toggle', g.allowCorrection);
-    $('s-adjust').classList.add('hidden');
-    $('s-toggle').textContent = isIn ? 'Left earlier? Use a different check-out time' : 'Forgot to tap earlier? Use a different time';
-    $('s-adjust-label').textContent = isIn ? 'When did you actually leave?' : 'When did you actually arrive?';
-    $('s-adjust-help').textContent = 'Your tap time is saved too, and admins will see that this entry was edited. You can go back up to ' + g.maxCorrectionHours + ' hours.';
-    $('s-note-label').textContent = g.requireNote ? 'Note (required)' : 'Note (optional)';
-    $('s-day').parentNode.classList.toggle('noday', g.maxCorrectionHours <= new Date().getHours());
+    setupAdjust('s', isIn);
 
     var foot = 'Signed in as <strong></strong><br><a href="https://accounts.google.com/AccountChooser?continue=' +
       encodeURIComponent(BASE_URL + '?g=' + GROUP_ID) + '">Not you? Switch account</a>' +
@@ -483,6 +509,7 @@
     if (s.open) {
       $('v-open-name').textContent = s.open.name;
       $('v-open-text').textContent = 'Checked in since ' + fmtTime(new Date(s.open.since)) + (s.open.reason ? ' \u00b7 ' + s.open.reason : '');
+      setupAdjust('o', true);
       show('v-open', true); show('v-new', false);
     } else {
       if (!s.group.allowVisitors) {
@@ -515,6 +542,7 @@
       show('v-custom-field', picked.t === '*');
       $('v-staff-link').href = s.staffLink || '#';
       $('v-staff-link').onclick = s.staffLink ? null : function (e) { e.preventDefault(); showError('The staff link isn\u2019t set up yet. Please ask the church office.'); };
+      setupAdjust('v', false);
       show('v-open', false); show('v-new', true);
     }
     $('foot').textContent = 'Your details are only used by James City Community Church for building safety.';
@@ -558,7 +586,7 @@
   }
 
   function staffSubmit() {
-    var isIn = !!state.open, adjusting = !$('s-adjust').classList.contains('hidden');
+    var isIn = !!state.open;
     var p = { action: isIn ? 'out' : 'in', name: state.needsName ? $('s-name').value.trim() : '' };
     if (state.needsName && !p.name) return showError('Please enter your name.');
     if (!isIn) {
@@ -567,14 +595,7 @@
       if (/^other$/i.test(p.reason) && !p.details) return showError('Please type why you\u2019re in the building.');
       store('jc3_last_reason', p.reason);
     }
-    if (adjusting) {
-      var when = pickedTime();
-      if (when > Date.now() + 60000) return showError('That time is later than now. Please pick an earlier time.');
-      if (when < Date.now() - state.group.maxCorrectionHours * 3600000) return showError('You can only go back ' + state.group.maxCorrectionHours + ' hours. Please ask an admin to fix older times.');
-      p.claimedTime = new Date(when).toISOString();
-      p.note = $('s-note').value.trim();
-      if (state.group.requireNote && !p.note) return showError('Please add a short note saying why the time is different.');
-    }
+    var adjErr = readAdjust('s', p); if (adjErr) return showError(adjErr);
     send($('s-go'), p);
   }
 
@@ -588,6 +609,7 @@
     if (p.phone.replace(/\D/g, '').length < 7) return showError('Please enter your phone number.');
     if (!p.reason) return showError('Please choose why you\u2019re in the building.');
     if (/^other$/i.test(p.reason) && !p.details) return showError('Please type why you\u2019re in the building.');
+    var adjErr = readAdjust('v', p); if (adjErr) return showError(adjErr);
     store(PROFILE_KEY, JSON.stringify({ name: p.name, phone: p.phone, email: p.email, type: p.personType || p.customType }));
     send($('v-in'), p);
   }
@@ -607,28 +629,55 @@
   }
 
   $('s-go').addEventListener('click', staffSubmit);
-  $('s-toggle').addEventListener('click', function () {
-    var open = !$('s-adjust').classList.toggle('hidden');
-    $('s-toggle').textContent = open ? 'Use the current time instead'
-      : (state.open ? 'Left earlier? Use a different check-out time' : 'Forgot to tap earlier? Use a different time');
-    if (open) setPicker(new Date());
-  });
   (function () {
-    for (var h = 1; h <= 12; h++) $('s-hr').add(new Option(String(h), String(h)));
-    for (var m = 0; m < 60; m += 5) $('s-min').add(new Option(':' + String(m).padStart(2, '0'), String(m)));
+    ['s', 'v', 'o'].forEach(function (x) {
+      for (var h = 1; h <= 12; h++) $(x + '-hr').add(new Option(String(h), String(h)));
+      for (var m = 0; m < 60; m += 5) $(x + '-min').add(new Option(':' + String(m).padStart(2, '0'), String(m)));
+      $(x + '-toggle').addEventListener('click', function () {
+        var open = !$(x + '-adjust').classList.toggle('hidden');
+        $(x + '-toggle').textContent = open ? 'Use the current time instead' : $(x + '-toggle').getAttribute('data-label');
+        if (open) setPicker(x, new Date());
+      });
+    });
   })();
-  function setPicker(d) {
-    var m = Math.floor(d.getMinutes() / 5) * 5, h = d.getHours();
-    $('s-day').value = '0'; $('s-hr').value = String(h % 12 || 12); $('s-min').value = String(m); $('s-ap').value = h < 12 ? 'AM' : 'PM';
+  function setupAdjust(x, isOut) {
+    var g = state.group;
+    var label = 'Use a different time';
+    $(x + '-toggle').setAttribute('data-label', label); $(x + '-toggle').textContent = label;
+    show(x + '-toggle', !!g.allowCorrection);
+    $(x + '-adjust').classList.add('hidden');
+    $(x + '-adjust-label').textContent = isOut ? 'When did you actually leave?' : 'When did you actually arrive?';
+    $(x + '-adjust-help').textContent = 'The time you tapped is saved too, and admins will see that this entry was changed. You can go back up to ' + g.maxCorrectionHours + ' hours.';
+    $(x + '-note-label').textContent = g.requireNote ? 'Note (required)' : 'Note (optional)';
+    $(x + '-when').classList.toggle('noday', g.maxCorrectionHours <= new Date().getHours());
   }
-  function pickedTime() {
-    var d = new Date(); d.setDate(d.getDate() - Number($('s-day').value));
-    var h = Number($('s-hr').value) % 12 + ($('s-ap').value === 'PM' ? 12 : 0);
-    d.setHours(h, Number($('s-min').value), 0, 0);
+  function setPicker(x, d) {
+    var m = Math.floor(d.getMinutes() / 5) * 5, h = d.getHours();
+    $(x + '-day').value = '0'; $(x + '-hr').value = String(h % 12 || 12); $(x + '-min').value = String(m); $(x + '-ap').value = h < 12 ? 'AM' : 'PM';
+  }
+  function pickedTime(x) {
+    var d = new Date(); d.setDate(d.getDate() - Number($(x + '-day').value));
+    var h = Number($(x + '-hr').value) % 12 + ($(x + '-ap').value === 'PM' ? 12 : 0);
+    d.setHours(h, Number($(x + '-min').value), 0, 0);
     return d.getTime();
   }
+  /** Adds claimedTime/note to p when the time panel is open; returns an error message or ''. */
+  function readAdjust(x, p) {
+    if ($(x + '-adjust').classList.contains('hidden')) return '';
+    var when = pickedTime(x), g = state.group;
+    if (when > Date.now() + 60000) return 'That time is later than now. Please pick an earlier time.';
+    if (when < Date.now() - g.maxCorrectionHours * 3600000) return 'You can only go back ' + g.maxCorrectionHours + ' hours. Please ask the church office to fix older times.';
+    p.claimedTime = new Date(when).toISOString();
+    p.note = $(x + '-note').value.trim();
+    if (g.requireNote && !p.note) return 'Please add a short note saying why the time is different.';
+    return '';
+  }
   $('v-in').addEventListener('click', visitorSubmit);
-  $('v-out').addEventListener('click', function () { send($('v-out'), { action: 'out', visitorToken: read(TOKEN_KEY) || '' }); });
+  $('v-out').addEventListener('click', function () {
+    var p = { action: 'out', visitorToken: read(TOKEN_KEY) || '' };
+    var adjErr = readAdjust('o', p); if (adjErr) return showError(adjErr);
+    send($('v-out'), p);
+  });
   $('v-not-me').addEventListener('click', function () { store(TOKEN_KEY, null); state.open = null; render(); });
   $('v-out-toggle').addEventListener('click', function () { $('v-out-panel').classList.toggle('hidden'); });
   $('v-out-phone-btn').addEventListener('click', function () {
