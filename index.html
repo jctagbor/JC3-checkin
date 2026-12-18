@@ -263,24 +263,10 @@
 
         <div class="clock"><div class="t" data-clock>--:--</div><div class="d" data-date></div></div>
 
-        <div id="s-reason-box">
-          <div class="section-title">Why are you in the building?</div>
-          <div class="reasons" id="s-reasons"></div>
-          <label class="field hidden" id="s-details-field">
-            <span id="s-details-label">Details</span>
-            <input type="text" id="s-details" maxlength="200" placeholder="A few words">
-          </label>
-        </div>
-
-        <div class="alert error hidden" data-error role="alert"></div>
-        <button class="btn btn-primary big" id="s-go"><span class="ico"></span><span id="s-go-label">Check in</span></button>
-
-        <button class="toggle hidden" id="s-toggle" type="button"></button>
+        <button class="toggle hidden" id="s-toggle" type="button" style="margin:8px auto 16px"></button>
         <div class="panel hidden" id="s-adjust">
           <p id="s-adjust-help"></p>
-          <label class="field">
-            <span id="s-adjust-label">Actual time</span>
-          </label>
+          <label class="field" for="s-hr" style="margin-bottom:6px"><span id="s-adjust-label">Actual time</span></label>
           <div class="timepick" id="s-when">
             <select id="s-day" aria-label="Day"><option value="0">Today</option><option value="1">Yesterday</option></select>
             <select id="s-hr" aria-label="Hour"></select>
@@ -293,6 +279,19 @@
             <textarea id="s-note" maxlength="300" placeholder="e.g. Got here at 8:45 but forgot to scan"></textarea>
           </label>
         </div>
+
+        <div id="s-reason-box">
+          <div class="section-title">Why are you in the building?</div>
+          <div class="reasons" id="s-reasons"></div>
+          <label class="field hidden" id="s-details-field">
+            <span id="s-details-label">Details</span>
+            <input type="text" id="s-details" maxlength="200" placeholder="A few words">
+          </label>
+        </div>
+
+        <div class="alert error hidden" data-error role="alert"></div>
+        <button class="btn btn-primary big" id="s-go"><span class="ico"></span><span id="s-go-label">Check in</span></button>
+
       </div>
 
       <!-- ============ VISITOR (no sign-in) ============ -->
