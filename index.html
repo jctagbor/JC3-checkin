@@ -120,6 +120,9 @@
 </style>
 
   <style>
+    .doors { display: flex; gap: 12px; align-items: center; padding: 14px 16px; margin: 0 0 14px; border: 1.5px solid #d9dfe3; border-radius: 14px; background: #fff; font-weight: 600; font-size: 15px; cursor: pointer; }
+    .doors input { width: 24px; height: 24px; flex: none; margin: 0; }
+    .doors:has(input:checked) { border-color: #2f8a5b; background: #eef8f2; }
     .timepick { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 8px; }
     .timepick.noday { grid-template-columns: 1fr 1fr 1fr; }
     .timepick.noday select:first-child { display: none; }
@@ -289,6 +292,7 @@
         </div>
 
         <div class="alert error hidden" data-error role="alert"></div>
+        <label class="doors hidden" id="s-doors-box"><input type="checkbox" id="s-doors"> <span>Did you check that all doors are locked?</span></label>
         <button class="btn btn-primary big" id="s-go"><span class="ico"></span><span id="s-go-label">Check in</span></button>
 
       </div>
@@ -318,6 +322,7 @@
           </label>
         </div>
           <div class="alert error hidden" data-error role="alert"></div>
+          <label class="doors" id="o-doors-box"><input type="checkbox" id="o-doors"> <span>Did you check that all doors are locked?</span></label>
           <button class="btn btn-primary big out" id="v-out"><span class="ico"></span><span>Check out</span></button>
           <button class="toggle" id="v-not-me" type="button">Not you? Start a new check-in</button>
         </div>
@@ -369,6 +374,7 @@
           <button class="toggle" id="v-out-toggle" type="button">Leaving? Check out with your phone number</button>
           <div class="panel hidden" id="v-out-panel">
             <label class="field"><span>Phone number you checked in with</span><input type="tel" id="v-out-phone" inputmode="tel" maxlength="30"></label>
+            <label class="doors" id="p-doors-box"><input type="checkbox" id="p-doors"> <span>Did you check that all doors are locked?</span></label>
             <button class="btn btn-ghost" id="v-out-phone-btn" style="width:100%">Check out</button>
           </div>
         </div>
@@ -494,6 +500,7 @@
     }
     $('s-go-label').textContent = isIn ? 'Check out' : 'Check in';
     $('s-go').classList.toggle('out', isIn);
+    show('s-doors-box', isIn); $('s-doors').checked = false; syncDoors();
 
     setupAdjust('s', isIn);
 
@@ -549,7 +556,7 @@
     show('view-visitor', true);
   }
 
-  function render() { hideAll(); state.mode === 'staff' ? renderStaff() : renderVisitor(); }
+  function render() { hideAll(); state.mode === 'staff' ? renderStaff() : renderVisitor(); ['o', 'p'].forEach(function (x) { $(x + '-doors').checked = false; }); syncDoors(); }
 
   function load() {
     hideAll(); show('loading', true);
@@ -574,13 +581,13 @@
     var restore = function () { lab.textContent = oldLab; };
     payload.groupId = GROUP_ID; payload.device = device();
     call('submitCheckin', payload).then(function (res) {
-      busy = false; btn.disabled = false; if (ico) ico.className = 'ico'; restore();
+      busy = false; btn.disabled = false; if (ico) ico.className = 'ico'; restore(); syncDoors();
       if (!res.ok) return showError(res.message);
       if (res.visitorToken) store(TOKEN_KEY, res.visitorToken);
       if (res.clearToken && state.mode === 'visitor') store(TOKEN_KEY, null);
       done(payload.action, res);
     }).catch(function (err) {
-      busy = false; btn.disabled = false; if (ico) ico.className = 'ico'; restore();
+      busy = false; btn.disabled = false; if (ico) ico.className = 'ico'; restore(); syncDoors();
       showError((err && err.message) || String(err));
     });
   }
@@ -596,6 +603,7 @@
       store('jc3_last_reason', p.reason);
     }
     var adjErr = readAdjust('s', p); if (adjErr) return showError(adjErr);
+    if (isIn) p.doorsLocked = $('s-doors').checked;
     send($('s-go'), p);
   }
 
@@ -629,6 +637,13 @@
   }
 
   $('s-go').addEventListener('click', staffSubmit);
+  /* Check out stays disabled until the doors box is ticked. */
+  function syncDoors() {
+    $('s-go').disabled = !!(state && state.open && state.mode === 'staff') && !$('s-doors').checked;
+    $('v-out').disabled = !$('o-doors').checked;
+    $('v-out-phone-btn').disabled = !$('p-doors').checked;
+  }
+  ['s', 'o', 'p'].forEach(function (x) { $(x + '-doors').addEventListener('change', syncDoors); });
   (function () {
     ['s', 'v', 'o'].forEach(function (x) {
       for (var h = 1; h <= 12; h++) $(x + '-hr').add(new Option(String(h), String(h)));
@@ -674,7 +689,7 @@
   }
   $('v-in').addEventListener('click', visitorSubmit);
   $('v-out').addEventListener('click', function () {
-    var p = { action: 'out', visitorToken: read(TOKEN_KEY) || '' };
+    var p = { action: 'out', visitorToken: read(TOKEN_KEY) || '', doorsLocked: $('o-doors').checked };
     var adjErr = readAdjust('o', p); if (adjErr) return showError(adjErr);
     send($('v-out'), p);
   });
@@ -683,7 +698,7 @@
   $('v-out-phone-btn').addEventListener('click', function () {
     var phone = $('v-out-phone').value.trim();
     if (phone.replace(/\D/g, '').length < 7) return showError('Please enter the phone number you checked in with.');
-    send($('v-out-phone-btn'), { action: 'out', phone: phone });
+    send($('v-out-phone-btn'), { action: 'out', phone: phone, doorsLocked: $('p-doors').checked });
   });
   $('again').addEventListener('click', load);
 
