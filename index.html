@@ -335,6 +335,12 @@
             <button class="who-tab on" type="button"><b>I'm not staff</b><small>Volunteer, guest, contractor…</small></button>
             <a class="who-tab" id="v-staff-link" href="#"><b>I'm church staff</b><small>Sign in with your church account</small></a>
           </div>
+          <button class="toggle" id="v-out-toggle" type="button" style="margin:0 auto 14px">Already checked in? Check out here</button>
+          <div class="panel hidden" id="v-out-panel">
+            <label class="field"><span>Phone number you checked in with</span><input type="tel" id="v-out-phone" inputmode="tel" maxlength="30"></label>
+            <label class="doors" id="p-doors-box"><input type="checkbox" id="p-doors"> <span>Did you check that all doors are locked?</span></label>
+            <button class="btn btn-ghost" id="v-out-phone-btn" style="width:100%">Check out</button>
+          </div>
 
           <div class="section-title" style="margin-top:0">I'm here as</div>
           <div class="reasons" id="v-types"></div>
@@ -374,12 +380,6 @@
           <div class="alert error hidden" data-error role="alert"></div>
           <button class="btn btn-primary big" id="v-in"><span class="ico"></span><span>Check in</span></button>
 
-          <button class="toggle" id="v-out-toggle" type="button">Leaving? Check out with your phone number</button>
-          <div class="panel hidden" id="v-out-panel">
-            <label class="field"><span>Phone number you checked in with</span><input type="tel" id="v-out-phone" inputmode="tel" maxlength="30"></label>
-            <label class="doors" id="p-doors-box"><input type="checkbox" id="p-doors"> <span>Did you check that all doors are locked?</span></label>
-            <button class="btn btn-ghost" id="v-out-phone-btn" style="width:100%">Check out</button>
-          </div>
         </div>
       </div>
 
@@ -633,7 +633,7 @@
     payload.groupId = GROUP_ID; payload.device = device();
     call('submitCheckin', payload).then(function (res) {
       busy = false; btn.disabled = false; if (ico) ico.className = 'ico'; restore(); syncDoors();
-      if (!res.ok) return showError(res.message);
+      if (!res.ok) return res.alreadyIn ? alreadyIn(res, payload.phone || '') : showError(res.message);
       if (res.visitorToken) store(TOKEN_KEY, res.visitorToken);
       if (res.clearToken && state.mode === 'visitor') store(TOKEN_KEY, null);
       done(payload.action, res);
@@ -670,7 +670,18 @@
     if (/^other$/i.test(p.reason) && !p.details) return showError('Please type why you\u2019re in the building.');
     var adjErr = readAdjust('v', p); if (adjErr) return showError(adjErr);
     store(PROFILE_KEY, JSON.stringify({ name: p.name, phone: p.phone, email: p.email, type: p.personType || p.customType }));
+    if (replaceOpen) p.replace = true;
     send($('v-in'), p);
+  }
+  var replaceOpen = false;
+  /* Same phone number already has an open visit: offer check-out instead of a second check-in. */
+  function alreadyIn(res, phone) {
+    $('v-out-panel').classList.remove('hidden');
+    $('v-out-phone').value = phone;
+    replaceOpen = true;
+    $('v-in').querySelector('span:last-child').textContent = 'Start a new check-in instead';
+    showError(res.message);
+    $('v-out-toggle').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function done(action, res) {
@@ -684,6 +695,7 @@
     show('view-done', true);
     picked.s = ''; $('s-note').value = ''; $('s-details').value = '';
     $('v-details').value = ''; $('v-host').value = ''; picked.v = '';
+    replaceOpen = false; $('v-in').querySelector('span:last-child').textContent = 'Check in'; $('v-out-panel').classList.add('hidden');
     if (navigator.vibrate) navigator.vibrate(40);
   }
 
