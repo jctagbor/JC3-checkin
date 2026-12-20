@@ -141,6 +141,18 @@
       --sh1: #ffffff; --sh2: #3f9a5a; --sh3: #ffd56b; --sh4: #ffffff; --sh5: #3f9a5a; --sub: #ffe7a3; --accent: #2f8a4e; --accent-ink: #fff; --accent-shadow: #1f663a; }
     body[data-theme="starry"] .s1, body[data-theme="christmas"] .s1 { width: 54px; height: 54px; }
     body { background: var(--kid-bg); }
+    /* ---- Illustrated scenes and uploaded pictures ---- */
+    body.scene-on .khero { padding-bottom: 236px; background-color: var(--hero-a); background-size: cover; background-position: center bottom; }
+    body.scene-on .khero .shape { display: none; }
+    body.scene-on .khero .scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+    body.scene-on .khero::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 46%; z-index: 1; pointer-events: none;
+      background: linear-gradient(rgba(10,20,35,.38), rgba(10,20,35,0)); }
+    body.scene-on .khero .sub { color: #fff; }
+    body.scene-on .khero h1, body.scene-on .khero .sub, body.scene-on .khero .brand-name { text-shadow: 0 2px 10px rgba(0,0,0,.35); }
+    body.scene-on .card.k { margin-top: -14px; z-index: 3; }
+    .story-label { position: absolute; right: 16px; bottom: 26px; z-index: 3; background: rgba(255,255,255,.9); color: var(--ink); font-weight: 700;
+      font-size: 13px; line-height: 1; padding: 7px 12px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+    @media (max-width: 600px) { body.scene-on .khero { padding-bottom: 200px; } .story-label { bottom: 24px; right: 10px; font-size: 11px; } }
     body::before { opacity: .6; }
     .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px 40px; }
     .khero {
@@ -663,9 +675,22 @@
     $('footnote').textContent = 'Your family\u2019s details are only used by JC3 Children\u2019s Ministry to care for your kids.';
   }
 
+  function applyTheme(t) {
+    var hero = document.querySelector('.khero'), b = document.body;
+    if (!t || t.kind === 'colors' || t.kind === 'auto') { b.setAttribute('data-theme', (t && t.id) || 'classic'); return; }
+    var p = t.palette || {}, st = b.style;
+    st.setProperty('--hero-a', p.hero); st.setProperty('--hero-b', p.hero); st.setProperty('--hero-c', p.hero);
+    st.setProperty('--accent', p.accent); st.setProperty('--accent-ink', p.accentInk); st.setProperty('--accent-shadow', p.accentShadow);
+    st.setProperty('--kid-bg', p.bg);
+    b.classList.add('scene-on');
+    if (t.kind === 'scene' && t.svg) hero.insertAdjacentHTML('afterbegin', t.svg);
+    if (t.kind === 'custom' && t.image) hero.style.backgroundImage = 'url("' + t.image + '")';
+    if (t.label) { var l = document.createElement('div'); l.className = 'story-label'; l.textContent = t.label; hero.appendChild(l); }
+  }
+
   call('kidsState', GROUP_ID, KIOSK ? '' : (read(TOKEN_KEY) || '')).then(function (s) {
     state.classes = s.classes;
-    document.body.setAttribute('data-theme', s.theme || 'classic');
+    applyTheme(s.themeInfo || { kind: 'colors', id: s.theme });
     if (s.family) { state.token = read(TOKEN_KEY); state.family = s.family; renderHome(); }
     else { store(TOKEN_KEY, null); go('v-login'); }
   }).catch(function (e) { go('v-fatal'); $('fatal').textContent = msg(e); });
